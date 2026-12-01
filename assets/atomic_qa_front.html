@@ -1,0 +1,16 @@
+<div class="qa-meta">{{ChapterPath}}{{#PageNumber}} · P.{{PageNumber}}{{/PageNumber}}</div>
+<div class="qa-topic">{{TopicTitle}}</div>
+<div id="anki-page">{{QuestionHTML}}</div>
+<script>
+setTimeout(function() {
+    var container = document.getElementById('anki-page');
+    if (!container) return;
+    container.onclick = function(event) {
+        var cloze = event.target.closest('.interactive-cloze');
+        if (cloze) {
+            cloze.classList.toggle('revealed');
+            event.stopPropagation();
+        }
+    };
+}, 0);
+</script>

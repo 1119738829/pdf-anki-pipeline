@@ -1,0 +1,29 @@
+.card { font-family: arial; font-size: 17px; text-align: left; color: black; background-color: white; padding: 10px; }
+.interactive-cloze {
+    font-weight: bold;
+    color: transparent !important;
+    background-color: #0070c0;
+    border-bottom: 1px dashed #000;
+    cursor: pointer;
+    padding: 0 4px;
+    display: inline-block;
+    min-width: 20px;
+    user-select: none;
+    border-radius: 3px;
+}
+.interactive-cloze:not(.revealed) * {
+    color: transparent !important;
+    background-color: transparent !important;
+}
+.interactive-cloze.revealed {
+    color: #d9534f !important;
+    background-color: transparent !important;
+    border-bottom: none !important;
+    user-select: auto;
+}
+table { border-collapse: collapse; width: 100%; margin-top: 10px; table-layout: fixed; }
+th, td { border: 1px solid black; padding: 5px; word-wrap: break-word; overflow-wrap: break-word; vertical-align: top; }
+img { max-width: 100%; height: auto; display: block; margin: 10px auto; }
+.page-header { text-align: right; color: gray; border-bottom: 1px solid #ccc; margin-bottom: 10px; }
+h1, h2, h3, h4 { margin-top: 15px; margin-bottom: 5px; }
+.remark { font-size: 0.9em; color: #555; margin-top: 5px; }

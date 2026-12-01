@@ -1,0 +1,13 @@
+<div id="anki-page-back">
+    {{Content}}
+</div>
+<div style="font-size: 0.8em; color: gray; margin-top: 20px;">Page: {{PageNumber}}</div>
+
+<script>
+setTimeout(function() {
+    var clozes = document.getElementById('anki-page-back').querySelectorAll('.interactive-cloze');
+    for (var idx = 0; idx < clozes.length; idx++) {
+        clozes[idx].classList.add('revealed');
+    }
+}, 0);
+</script>

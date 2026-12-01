@@ -1,0 +1,82 @@
+<div id="anki-page" style="cursor: default; min-height: 200px;">
+    {{Content}}
+</div>
+<div style="font-size: 0.8em; color: gray; margin-top: 20px;">Page: {{PageNumber}}</div>
+
+<script>
+setTimeout(function() {
+    var container = document.getElementById('anki-page');
+    if (!container) return;
+
+    var lastRevealedIndex = -1;
+
+    container.onclick = function(event) {
+        var clozes = container.querySelectorAll('.interactive-cloze');
+        var total = clozes.length;
+        if (total === 0) return;
+
+        var cloze = event.target.closest('.interactive-cloze');
+        if (cloze) {
+            var matchedIndex = -1;
+            for (var idx = 0; idx < total; idx++) {
+                if (clozes[idx] === cloze) {
+                    matchedIndex = idx;
+                    break;
+                }
+            }
+            cloze.classList.toggle('revealed');
+            if (cloze.classList.contains('revealed')) {
+                lastRevealedIndex = matchedIndex;
+            } else {
+                lastRevealedIndex = matchedIndex - 1;
+            }
+            event.stopPropagation();
+        } else {
+            var allRevealed = true;
+            for (var idx = 0; idx < total; idx++) {
+                if (!clozes[idx].classList.contains('revealed')) {
+                    allRevealed = false;
+                    break;
+                }
+            }
+            if (allRevealed) {
+                for (var idx = 0; idx < total; idx++) {
+                    clozes[idx].classList.remove('revealed');
+                }
+                lastRevealedIndex = -1;
+                return;
+            }
+            for (var step = 1; step <= total; step++) {
+                var checkIdx = (lastRevealedIndex + step) % total;
+                if (!clozes[checkIdx].classList.contains('revealed')) {
+                    clozes[checkIdx].classList.add('revealed');
+                    lastRevealedIndex = checkIdx;
+                    break;
+                }
+            }
+        }
+    };
+
+    container.ondblclick = function(event) {
+        var clozes = container.querySelectorAll('.interactive-cloze');
+        var total = clozes.length;
+        var cloze = event.target.closest('.interactive-cloze');
+        if (cloze) {
+            cloze.classList.add('revealed');
+            for (var idx = 0; idx < total; idx++) {
+                if (clozes[idx] === cloze) {
+                    lastRevealedIndex = idx;
+                    break;
+                }
+            }
+            event.stopPropagation();
+            return;
+        }
+        for (var idx = 0; idx < total; idx++) {
+            clozes[idx].classList.add('revealed');
+        }
+        lastRevealedIndex = total - 1;
+        event.stopPropagation();
+    };
+}, 0);
+</script>

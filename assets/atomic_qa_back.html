@@ -1,0 +1,13 @@
+<div class="qa-meta">{{ChapterPath}}{{#PageNumber}} · P.{{PageNumber}}{{/PageNumber}}</div>
+<div class="qa-topic">{{TopicTitle}}</div>
+<div id="anki-page-back">{{QuestionHTML}}</div>
+<hr id="answer">
+<div class="qa-answer" id="anki-answer-back">{{AnswerHTML}}</div>
+<script>
+setTimeout(function() {
+    var elems = document.querySelectorAll('#anki-page-back .interactive-cloze, #anki-answer-back .interactive-cloze');
+    for (var idx = 0; idx < elems.length; idx++) {
+        elems[idx].classList.add('revealed');
+    }
+}, 0);
+</script>

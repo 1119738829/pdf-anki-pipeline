@@ -1,0 +1,54 @@
+.card {
+    font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+    font-size: 16.5px;
+    line-height: 1.65;
+    text-align: left;
+    color: #1f2937;
+    background-color: #ffffff;
+    padding: 14px;
+}
+.qa-meta {
+    font-size: 12.5px;
+    color: #64748b;
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+}
+.qa-topic {
+    font-size: 1.12em;
+    font-weight: 700;
+    color: #0070c0;
+    margin-bottom: 10px;
+}
+.qa-answer {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 6px;
+    background-color: #f8fafc;
+    border: 1px solid #cbd5e1;
+}
+.interactive-cloze {
+    font-weight: 700;
+    color: transparent !important;
+    background-color: #0070c0;
+    border-bottom: 1px dashed #004578;
+    cursor: pointer;
+    padding: 0 5px;
+    display: inline-block;
+    min-width: 22px;
+    user-select: none;
+    border-radius: 3px;
+}
+.interactive-cloze.revealed {
+    color: #d9534f !important;
+    background-color: #fff5f5 !important;
+    border-bottom: 1px solid #f5c2c7 !important;
+    user-select: auto;
+}
+table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.94em; }
+th, td { border: 1px solid #475569; padding: 6px 8px; vertical-align: top; }
+th { background-color: #eef4fb; font-weight: 700; }
+img { max-width: 100%; height: auto; display: block; margin: 10px auto; }
+.nightMode .card, body.nightMode, body.night_mode { color: #e2e8f0; background-color: #1e293b; }
+.nightMode .qa-answer, body.nightMode .qa-answer { background-color: #0f172a; border-color: #334155; }
+.nightMode th, body.nightMode th { background-color: #334155; color: #f8fafc; }

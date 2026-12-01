@@ -1,0 +1,209 @@
+.card {
+    font-family: -apple-system, BlinkMacSystemFont, "Microsoft YaHei", "PingFang SC", "Segoe UI", Arial, sans-serif;
+    font-size: 16.5px;
+    line-height: 1.65;
+    text-align: left;
+    color: #1f2937;
+    background-color: #ffffff;
+    padding: 12px 14px 20px 14px;
+    margin: 0;
+}
+.anki-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    background-color: #f3f6fa;
+    border: 1px solid #dbe4f0;
+    font-size: 12.5px;
+    color: #475569;
+    user-select: none;
+}
+.anki-toolbar-meta {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: 500;
+}
+.anki-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+}
+.anki-cloze-counter {
+    font-variant-numeric: tabular-nums;
+    color: #0070c0;
+    font-weight: 600;
+}
+.anki-toggle-btn {
+    background-color: #0070c0;
+    color: #ffffff;
+    border: none;
+    border-radius: 4px;
+    padding: 3px 10px;
+    font-size: 12px;
+    cursor: pointer;
+}
+.anki-toggle-btn:hover {
+    background-color: #005a9e;
+}
+.anki-page-card {
+    min-height: 200px;
+    cursor: default;
+}
+.anki-page-footer {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 18px;
+    padding-top: 8px;
+    border-top: 1px dashed #cbd5e1;
+    display: flex;
+    justify-content: space-between;
+}
+.interactive-cloze {
+    font-weight: 700;
+    color: transparent !important;
+    background-color: #0070c0;
+    border-bottom: 1px dashed #004578;
+    cursor: pointer;
+    padding: 0 5px;
+    margin: 0 1px;
+    display: inline-block;
+    min-width: 22px;
+    user-select: none;
+    border-radius: 3px;
+    transition: background-color 0.12s ease, color 0.12s ease;
+}
+.interactive-cloze:not(.revealed) * {
+    color: transparent !important;
+    background-color: transparent !important;
+}
+.interactive-cloze.revealed {
+    color: #d9534f !important;
+    background-color: #fff5f5 !important;
+    border-bottom: 1px solid #f5c2c7 !important;
+    user-select: auto;
+}
+.interactive-cloze.revealed * {
+    color: inherit !important;
+}
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+    margin: 10px 0;
+}
+table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 10px 0;
+    font-size: 0.94em;
+}
+th, td {
+    border: 1px solid #475569;
+    padding: 6px 8px;
+    word-wrap: break-word;
+    overflow-wrap: break-word;
+    vertical-align: top;
+}
+th {
+    background-color: #eef4fb;
+    font-weight: 700;
+    text-align: center;
+}
+img {
+    max-width: 100%;
+    height: auto;
+    display: block;
+    margin: 10px auto;
+    border-radius: 4px;
+}
+.figure {
+    text-align: center;
+    margin: 14px 0;
+    padding: 8px;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    background-color: #fafcff;
+}
+.figure-title, .image-caption {
+    font-size: 0.88em;
+    font-weight: 600;
+    color: #475569;
+    margin-top: 6px;
+    text-align: center;
+}
+.page-header, .header {
+    text-align: right;
+    font-size: 0.85em;
+    color: #64748b;
+    border-bottom: 1px solid #cbd5e1;
+    padding-bottom: 4px;
+    margin-bottom: 12px;
+}
+h1, h2, h3, h4 {
+    margin-top: 14px;
+    margin-bottom: 6px;
+    color: #0f172a;
+    line-height: 1.35;
+}
+h1 { font-size: 1.28em; border-left: 4px solid #0070c0; padding-left: 8px; }
+h2 { font-size: 1.15em; }
+h3 { font-size: 1.05em; }
+h4 { font-size: 1.0em; color: #334155; }
+.remark {
+    font-size: 0.9em;
+    color: #475569;
+    background-color: #f8fafc;
+    border-left: 3px solid #94a3b8;
+    padding: 6px 10px;
+    margin-top: 8px;
+}
+.highlight-red, .red { color: #d9534f; font-weight: 600; }
+.hl-yellow { color: #b45309; background-color: #fef3c7; font-weight: 600; padding: 0 2px; }
+.hl-green { color: #047857; font-weight: 600; }
+
+.nightMode .card, body.nightMode, body.night_mode {
+    color: #e2e8f0;
+    background-color: #1e293b;
+}
+.nightMode .anki-toolbar, body.nightMode .anki-toolbar, body.night_mode .anki-toolbar {
+    background-color: #0f172a;
+    border-color: #334155;
+    color: #cbd5e1;
+}
+.nightMode .anki-cloze-counter, body.nightMode .anki-cloze-counter, body.night_mode .anki-cloze-counter {
+    color: #60a5fa;
+}
+.nightMode .interactive-cloze, body.nightMode .interactive-cloze, body.night_mode .interactive-cloze {
+    background-color: #2563eb;
+    border-bottom-color: #93c5fd;
+}
+.nightMode .interactive-cloze.revealed, body.nightMode .interactive-cloze.revealed, body.night_mode .interactive-cloze.revealed {
+    color: #fca5a5 !important;
+    background-color: rgba(239, 68, 68, 0.16) !important;
+    border-bottom-color: #ef4444 !important;
+}
+.nightMode th, .nightMode td, body.nightMode th, body.nightMode td, body.night_mode th, body.night_mode td {
+    border-color: #475569;
+}
+.nightMode th, body.nightMode th, body.night_mode th {
+    background-color: #334155;
+    color: #f8fafc;
+}
+.nightMode h1, .nightMode h2, .nightMode h3, .nightMode h4,
+body.nightMode h1, body.nightMode h2, body.nightMode h3, body.nightMode h4,
+body.night_mode h1, body.night_mode h2, body.night_mode h3, body.night_mode h4 {
+    color: #f1f5f9;
+}
+.nightMode .figure, body.nightMode .figure, body.night_mode .figure {
+    background-color: #0f172a;
+    border-color: #334155;
+}
+.nightMode .remark, body.nightMode .remark, body.night_mode .remark {
+    background-color: #0f172a;
+    color: #cbd5e1;
+}

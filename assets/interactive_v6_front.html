@@ -1,0 +1,134 @@
+<div class="anki-toolbar">
+    <div class="anki-toolbar-meta">{{#ChapterPath}}{{ChapterPath}}{{/ChapterPath}}{{^ChapterPath}}{{SourceBook}}{{/ChapterPath}}</div>
+    <div class="anki-toolbar-actions">
+        <span class="anki-cloze-counter" id="anki-cloze-counter">0 / 0</span>
+        <button type="button" class="anki-toggle-btn" id="anki-toggle-all">全部展开</button>
+    </div>
+</div>
+<div id="anki-page" class="anki-page-card">
+    {{Content}}
+</div>
+<div class="anki-page-footer">
+    <span>{{#SourceBook}}{{SourceBook}}{{/SourceBook}}</span>
+    <span>Page: {{PageNumber}}</span>
+</div>
+<script>
+setTimeout(function() {
+    var container = document.getElementById('anki-page');
+    var counterEl = document.getElementById('anki-cloze-counter');
+    var toggleBtn = document.getElementById('anki-toggle-all');
+    if (!container) return;
+
+    var clozes = container.querySelectorAll('.interactive-cloze');
+    var total = clozes.length;
+    var lastRevealedIndex = -1;
+
+    function syncCounter() {
+        var revealedCount = 0;
+        for (var idx = 0; idx < total; idx++) {
+            if (clozes[idx].classList.contains('revealed')) {
+                revealedCount += 1;
+            }
+        }
+        if (counterEl) {
+            counterEl.textContent = revealedCount + ' / ' + total;
+        }
+        if (toggleBtn) {
+            if (total === 0) {
+                toggleBtn.style.display = 'none';
+            } else if (revealedCount === total) {
+                toggleBtn.textContent = '全部收起';
+            } else {
+                toggleBtn.textContent = '全部展开';
+            }
+        }
+        return revealedCount;
+    }
+
+    function setAll(reveal) {
+        for (var idx = 0; idx < total; idx++) {
+            if (reveal) {
+                clozes[idx].classList.add('revealed');
+            } else {
+                clozes[idx].classList.remove('revealed');
+            }
+        }
+        lastRevealedIndex = reveal ? total - 1 : -1;
+        syncCounter();
+    }
+
+    syncCounter();
+
+    if (toggleBtn) {
+        toggleBtn.onclick = function(event) {
+            event.stopPropagation();
+            var revealedCount = syncCounter();
+            setAll(revealedCount < total);
+        };
+    }
+
+    container.onclick = function(event) {
+        if (total === 0) return;
+        if (event.target.closest('a, button')) return;
+        var cloze = event.target.closest('.interactive-cloze');
+        if (cloze) {
+            var matchedIndex = -1;
+            for (var idx = 0; idx < total; idx++) {
+                if (clozes[idx] === cloze) {
+                    matchedIndex = idx;
+                    break;
+                }
+            }
+            cloze.classList.toggle('revealed');
+            if (cloze.classList.contains('revealed')) {
+                lastRevealedIndex = matchedIndex;
+            } else {
+                lastRevealedIndex = matchedIndex - 1;
+            }
+            syncCounter();
+            event.stopPropagation();
+            return;
+        }
+
+        var allRevealed = true;
+        for (var idx = 0; idx < total; idx++) {
+            if (!clozes[idx].classList.contains('revealed')) {
+                allRevealed = false;
+                break;
+            }
+        }
+        if (allRevealed) {
+            setAll(false);
+            return;
+        }
+        for (var step = 1; step <= total; step++) {
+            var checkIdx = (lastRevealedIndex + step) % total;
+            if (!clozes[checkIdx].classList.contains('revealed')) {
+                clozes[checkIdx].classList.add('revealed');
+                lastRevealedIndex = checkIdx;
+                break;
+            }
+        }
+        syncCounter();
+    };
+
+    container.ondblclick = function(event) {
+        if (total === 0) return;
+        var cloze = event.target.closest('.interactive-cloze');
+        if (cloze) {
+            cloze.classList.add('revealed');
+            for (var idx = 0; idx < total; idx++) {
+                if (clozes[idx] === cloze) {
+                    lastRevealedIndex = idx;
+                    break;
+                }
+            }
+            syncCounter();
+            event.stopPropagation();
+            return;
+        }
+        setAll(true);
+        event.stopPropagation();
+    };
+}, 0);
+</script>

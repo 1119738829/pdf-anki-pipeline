@@ -1,0 +1,27 @@
+<div class="anki-toolbar">
+    <div class="anki-toolbar-meta">{{#ChapterPath}}{{ChapterPath}}{{/ChapterPath}}{{^ChapterPath}}{{SourceBook}}{{/ChapterPath}}</div>
+    <div class="anki-toolbar-actions">
+        <span class="anki-cloze-counter" id="anki-cloze-counter-back">全部已揭晓</span>
+    </div>
+</div>
+<div id="anki-page-back" class="anki-page-card">
+    {{Content}}
+</div>
+<div class="anki-page-footer">
+    <span>{{#SourceBook}}{{SourceBook}}{{/SourceBook}}</span>
+    <span>Page: {{PageNumber}}</span>
+</div>
+<script>
+setTimeout(function() {
+    var container = document.getElementById('anki-page-back');
+    var counterEl = document.getElementById('anki-cloze-counter-back');
+    if (!container) return;
+    var clozes = container.querySelectorAll('.interactive-cloze');
+    for (var idx = 0; idx < clozes.length; idx++) {
+        clozes[idx].classList.add('revealed');
+    }
+    if (counterEl) {
+        counterEl.textContent = clozes.length + ' / ' + clozes.length;
+    }
+}, 0);
+</script>
