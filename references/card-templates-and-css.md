@@ -8,6 +8,7 @@
 | `interactive-v5` | `PDF Custom Interactive v5` | `Content`, `PageNumber` | Backward compatibility with existing `PDF Custom Interactive v5` collections |
 | `atomic-qa` | `PDF Atomic QA v1` | `TopicTitle`, `QuestionHTML`, `AnswerHTML`, `ChapterPath`, `PageNumber`, `SourceBook` | Fine-grained spaced repetition (one concept per card) |
 | `native-cloze` | `PDF Native Cloze v1` | `Text`, `Extra`, `ChapterPath`, `PageNumber`, `SourceBook` | Anki native `{{cloze:Text}}` `[...]` behavior |
+| `ref-values-v7` | `PDF Custom Interactive v7 - Ref Values` | `Content`, `ChapterName`, `SourceBook` | Clinical reference ranges & quantitative cutoff decks |
 
 ## Interaction Behavior (`interactive-v6` & `interactive-v5`)
 

@@ -36,6 +36,7 @@ def normalize_directory(
     media_dir: Path | None = None,
     wrap_card_div: bool = True,
     wrap_tables: bool = True,
+    strip_watermarks: bool = False,
     manifest_out: Path | None = None,
 ) -> dict[str, Any]:
     input_dir = input_dir.resolve()
@@ -55,6 +56,7 @@ def normalize_directory(
 
     records: list[dict[str, Any]] = []
     total_clozes = 0
+    stripped_watermarks = 0
     zero_cloze_pages: list[int] = []
     missing_media_refs: list[dict[str, Any]] = []
 
@@ -69,6 +71,7 @@ def normalize_directory(
             cloze_mode=cloze_mode,
             wrap_card_div=wrap_card_div,
             wrap_tables=wrap_tables,
+            strip_watermarks=strip_watermarks,
         )
         target_file = out_dir / html_file.name
         target_file.write_text(result["html"], encoding="utf-8")
@@ -82,6 +85,7 @@ def normalize_directory(
 
         cloze_count = int(result["cloze_count"])
         total_clozes += cloze_count
+        stripped_watermarks += int(result.get("stripped_watermarks", 0))
         if cloze_count == 0 and pdf_page is not None:
             zero_cloze_pages.append(pdf_page)
 
@@ -102,6 +106,7 @@ def normalize_directory(
         "cloze_mode": cloze_mode,
         "page_count": len(records),
         "total_clozes": total_clozes,
+        "stripped_watermarks": stripped_watermarks,
         "zero_cloze_pages": zero_cloze_pages,
         "missing_media_count": len(missing_media_refs),
         "missing_media_refs": missing_media_refs,
@@ -194,6 +199,7 @@ def main() -> int:
     parser.add_argument("--media-dir", type=Path, default=None)
     parser.add_argument("--no-wrap-card", action="store_true")
     parser.add_argument("--no-wrap-tables", action="store_true")
+    parser.add_argument("--strip-watermarks", action="store_true")
     parser.add_argument("--manifest-out", type=Path, default=None)
     args = parser.parse_args()
 
@@ -219,6 +225,7 @@ def main() -> int:
         media_dir=args.media_dir,
         wrap_card_div=not args.no_wrap_card,
         wrap_tables=not args.no_wrap_tables,
+        strip_watermarks=args.strip_watermarks,
         manifest_out=args.manifest_out,
     )
     brief = {key: val for key, val in res.items() if key != "pages"}

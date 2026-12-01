@@ -29,4 +29,4 @@
 
 - **Playwright fails with missing browser**: Run `python -m playwright install chromium`.
 - **Chinese path or stdout encoding error on Windows**: Every script calls `configure_utf8_stdio()`; if invoking via PowerShell scripts, set `$OutputEncoding = [Console]::OutputEncoding = [Text.UTF8Encoding]::new()`.
-- **Upgrading a legacy deck with broken paths or wrappers**: Run `python scripts/inspect_deck.py --apkg "<old.apkg>" --export-workspace "<ws>"`, copy any missing media into `<ws>/media/`, then run `normalize_html.py` -> `normalize_chapters.py` -> `build_apkg.py` -> `audit_apkg.py --strict`.
+- **Upgrading a legacy deck in one command**: Run `python scripts/upgrade_deck.py --apkg "<old.apkg>" --out "<upgraded.apkg>" --strip-watermarks --preview --strict` (or pass `--collection "<path>/collection.anki2" --deck-prefix "<Deck>"`). Use `--chapter-fixes fixes.json` (`part_renames`, `chapter_renames`, `page_overrides`) if the legacy deck contains misspelled or misplaced chapter names.

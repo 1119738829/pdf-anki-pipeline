@@ -22,8 +22,17 @@ Industrial, resumable pipeline for converting visual PDFs (textbooks, medical/ex
 - **`interactive-v5`**: Exact compatibility with classic `PDF Custom Interactive v5` (`Content`, `PageNumber` fields only).
 - **`atomic-qa`**: Splits dense pages into one concept per card (`TopicTitle`, `QuestionHTML`, `AnswerHTML`, `ChapterPath`, `PageNumber`, `SourceBook`) for shorter daily Anki review sessions.
 - **`native-cloze`**: Emits Anki's built-in `{{c1::...}}` Cloze note type for users who prefer native `[...]` cards over tap-to-reveal HTML spans.
+- **`ref-values-v7`**: Dedicated reference-range / quantitative cutoff deck (`Content`, `ChapterName`, `SourceBook`).
 
 See [references/card-templates-and-css.md](references/card-templates-and-css.md) for template details.
+
+## Operating Modes
+
+Run commands relative to this skill directory (the folder containing this `SKILL.md`).
+
+- **Mode A — New PDF to Interactive Anki**: Full 6-stage pipeline below.
+- **Mode B — Dense / Small-Font Page High-DPI Slicing**: When tables or small fonts are hard to read on full-page PNGs, run `scripts/slice_pages.py` at `240-300` DPI to split target pages into overlapping horizontal bands along whitespace gaps before `view_image` inspection.
+- **Mode C — One-Command Legacy Deck Upgrade & Auto-Repair**: Run `scripts/upgrade_deck.py` on any legacy `.apkg` or Anki `collection.anki2` to strip `<!DOCTYPE>` wrappers, recompile multiline `{{cN::...}}` (`re.DOTALL`), escape `<` / `>`, flatten `production_batch/` or `media/` paths, recover orphan media, zero-pad subdecks, upgrade to `interactive-v6`, and run strict QA gates.
 
 ## 6-Stage Industrial Workflow
 
@@ -45,11 +54,18 @@ python scripts/normalize_chapters.py --from-toc "<workspace>/manifests/pdf_toc.j
 
 ### Stage 2: Multimodal Vision Transcription & Figure Bounding Boxes
 
-Inspect `pages_png/page_XXXX.png` in batches via `view_image`. For each page:
+Inspect `pages_png/page_XXXX.png` in batches of `3-5` pages via `view_image` (use subagent batch workers for large books and record completed pages in `manifests/progress.json`). For dense tables or tiny print, slice pages first:
+
+```bash
+python scripts/slice_pages.py --pdf "<input.pdf>" --pages "12,15-18" --dpi 260 --bands 3 --overlap-px 90 --out-dir "<workspace>/pages_slices"
+```
+
+For each page:
 1. Write an HTML fragment to `pages_html/page_XXXX.html` preserving headings, lists, and HTML `<table>` structure.
-2. Mark key terms, red/highlighted textbook phrases, and answer cells using `{{c1::...}}` (or `{{c1::answer::hint}}`).
-3. Record any figures/diagrams/stamps in `manifests/figures_spec.json` using normalized `[y1, x1, y2, x2]` (`0..1000`) coordinates and flat filenames (`fig_p0012_01.png`).
-4. Record or refine chapter mapping (`{"1": {"part": "...", "chapter": "..."}}`) in `manifests/page_chapter_mapping.json`.
+2. Mark key terms, red/highlighted textbook phrases (`.highlight-red`, `.hl-yellow`, `.hl-green`), and answer cells using `{{c1::...}}` (or `{{c1::answer::hint}}`).
+3. For complex clinical/reference tables, emit selectable `<table>` HTML and optionally crop a 1:1 HD original table image right below it (dynamic full-height bounding box down to the next section heading, never truncated by a fixed pixel height).
+4. Record any figures/diagrams in `manifests/figures_spec.json` using normalized `[y1, x1, y2, x2]` (`0..1000`) coordinates and flat filenames (`fig_p0012_01.png`).
+5. Record or refine chapter mapping (`{"1": {"part": "...", "chapter": "..."}}`) in `manifests/page_chapter_mapping.json`.
 
 Read [references/vision-transcription-guide.md](references/vision-transcription-guide.md) before batch transcription.
 
@@ -57,7 +73,7 @@ Read [references/vision-transcription-guide.md](references/vision-transcription-
 
 ```bash
 python scripts/crop_figures.py --spec "<workspace>/manifests/figures_spec.json" --pages-dir "<workspace>/pages_png" --media-dir "<workspace>/media" --manifest-out "<workspace>/manifests/crop_manifest.json"
-python scripts/normalize_html.py --input-dir "<workspace>/pages_html" --in-place --media-dir "<workspace>/media" --page-offset <offset> --manifest-out "<workspace>/manifests/html_manifest.json"
+python scripts/normalize_html.py --input-dir "<workspace>/pages_html" --in-place --media-dir "<workspace>/media" --page-offset <offset> --strip-watermarks --manifest-out "<workspace>/manifests/html_manifest.json"
 python scripts/normalize_chapters.py --mapping "<workspace>/manifests/page_chapter_mapping.json" --root-deck "<RootDeck>" --page-offset <offset> --out "<workspace>/manifests/page_chapter_mapping.json" --report-out "<workspace>/manifests/chapter_report.json"
 ```
 
@@ -81,14 +97,20 @@ python scripts/preview_cards.py --apkg "<workspace>/dist/<Book>.apkg" --out-dir 
 
 Open the generated screenshots in `_qa_renders/` (`desktop_front`, `desktop_back`, `mobile_front`, `night_front`) with `view_image` to confirm typography, table wrapping, image loading, and dark-mode contrast.
 
-### Stage 6: Inspect or Upgrade Existing Decks (Optional)
+### Stage 6: Inspect or One-Command Upgrade Existing Decks
 
-To diagnose or upgrade an existing `.apkg` or local Anki `collection.anki2` without re-transcribing:
+To diagnose and automatically upgrade any existing `.apkg` or local Anki `collection.anki2` in one command:
+
+```bash
+python scripts/upgrade_deck.py --apkg "<legacy.apkg>" --out "<workspace>/dist/<Upgraded>.apkg" --work-dir "<workspace>" --strip-watermarks --preview --strict --report-out "<workspace>/manifests/upgrade_report.json"
+```
+
+Or inspect / export read-only first:
 
 ```bash
 python scripts/inspect_deck.py --apkg "<legacy.apkg>" --export-workspace "<workspace>"
 ```
 
-Then run Stage 3 -> Stage 4 -> Stage 5 to strip `<!DOCTYPE>` wrappers, escape bare `<` comparisons, flatten `media/` or subdirectory image paths, zero-pad subdecks, and upgrade to `interactive-v6`.
+`upgrade_deck.py` automatically strips `<!DOCTYPE>` wrappers, recompiles multiline `{{cN::...}}`, escapes bare `<` comparisons, flattens `media/` or `production_batch/` paths, recovers orphan media, zero-pads subdecks, and upgrades to `interactive-v6`.
 
 See [references/qa-gates-and-troubleshooting.md](references/qa-gates-and-troubleshooting.md) for failure codes and fixes.

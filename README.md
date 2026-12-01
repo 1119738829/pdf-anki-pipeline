@@ -13,10 +13,12 @@ Or clone locally and point your coding agent (`Codex`, `Claude Code`, `Cursor`, 
 ## Design Principles
 
 - **Zero Local OCR**: `PyMuPDF` (`fitz`) is used strictly to rasterize PDF pages to PNG (`render_pages.py`) and read outline bookmarks (`get_toc()`). Content transcription uses multimodal LLM vision directly on rendered PNGs.
-- **Industrial HTML & Symbol Safety**: Strips `<!DOCTYPE>`/`<html>`/`<body>`/`<style>` wrappers, escapes bare medical/math comparisons (`pH<7.35` -> `pH&lt;7.35`), wraps wide tables in `.table-wrap`, and compiles `{{c1::...}}` clozes deterministically.
+- **Dense-Page High-DPI Slicing**: `slice_pages.py` splits dense tables or small-font scans into overlapping horizontal bands at 240–300 DPI along whitespace gaps so multimodal vision reads every row cleanly.
+- **Industrial HTML & Symbol Safety**: Strips `<!DOCTYPE>`/`<html>`/`<body>`/`<style>` wrappers, escapes bare medical/math comparisons (`pH<7.35` -> `pH&lt;7.35`), wraps wide tables in `.table-wrap`, compiles multiline `{{c1::...}}` clozes (`re.DOTALL`), and optionally removes scan watermarks (`--strip-watermarks`).
 - **Flat Media Guarantee**: Crops visual figures via normalized `[y1, x1, y2, x2]` bounding boxes (`Pillow` + `numpy`, no `cv2` required), trims whitespace, flattens `<img src="...">` paths to basenames, and enforces `--strict-media` during `.apkg` packaging.
 - **Order-Safe Anki Hierarchy**: Zero-pads multi-level subdecks (`Root::01 Part::01 Chapter`) and detects non-monotonic chapter numbers or missing page gaps.
 - **Deterministic Rebuilds**: Generates stable SHA-256 `model_id`, `deck_id`, and `note.guid` values so re-importing updates notes in place without duplicates.
+- **One-Command Legacy Deck Upgrade**: `upgrade_deck.py` repairs existing `.apkg` or `collection.anki2` decks automatically and prints a before/after QA diff.
 - **Automated QA Gates**: `audit_apkg.py --strict` checks structural/media integrity across every note, and `preview_cards.py --strict` renders desktop, mobile (`390x844`), and Anki night-mode screenshots in headless Chromium while testing click interactions.
 
 ## Prerequisites
@@ -36,6 +38,7 @@ Dependencies: `PyMuPDF`, `genanki`, `Pillow`, `beautifulsoup4`, `lxml`, `numpy`,
 | `interactive-v5` | `Content`, `PageNumber` | Classic `PDF Custom Interactive v5` compatibility |
 | `atomic-qa` | `TopicTitle`, `QuestionHTML`, `AnswerHTML`, `ChapterPath`, `PageNumber`, `SourceBook` | One concept per card for fine-grained spaced repetition |
 | `native-cloze` | `Text`, `Extra`, `ChapterPath`, `PageNumber`, `SourceBook` | Standard Anki `{{cloze:Text}}` `[...]` cards |
+| `ref-values-v7` | `Content`, `ChapterName`, `SourceBook` | Reference ranges & quantitative cutoff decks |
 
 ## 6-Stage Quickstart
 
@@ -60,9 +63,10 @@ python scripts/audit_apkg.py --apkg ./work/dist/MedicalReview.apkg --strict
 python scripts/preview_cards.py --apkg ./work/dist/MedicalReview.apkg --out-dir ./work/_qa_renders --limit 3 --strict
 ```
 
-## Legacy Deck Inspection & Upgrade
+## Legacy Deck One-Command Upgrade & Inspection
 
 ```bash
+python scripts/upgrade_deck.py --apkg ./legacy.apkg --out ./upgraded_v6.apkg --strip-watermarks --preview --strict
 python scripts/inspect_deck.py --apkg ./legacy.apkg --export-workspace ./upgrade_work
 ```
 
@@ -93,6 +97,8 @@ pdf-anki-pipeline/
 |   |-- build_apkg.py
 |   |-- audit_apkg.py
 |   |-- preview_cards.py
+|   |-- slice_pages.py
+|   |-- upgrade_deck.py
 |   `-- inspect_deck.py
 `-- tests/
     `-- test_pipeline.py

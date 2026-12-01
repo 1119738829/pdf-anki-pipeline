@@ -115,6 +115,21 @@ def inspect_source(
     return summary, pkg
 
 
+def infer_root_deck(pkg: dict[str, Any], fallback: str = "Imported Deck") -> str:
+    counts: dict[str, int] = {}
+    for card in pkg.get("cards", []):
+        root_seg = str(card.get("deck_name", "")).split("::")[0].strip()
+        if root_seg and root_seg.lower() != "default":
+            counts[root_seg] = counts.get(root_seg, 0) + 1
+    if counts:
+        return max(counts.items(), key=lambda pair: pair[1])[0]
+    for deck_name in sorted(pkg.get("decks", {}).values()):
+        root_seg = str(deck_name).split("::")[0].strip()
+        if root_seg and root_seg.lower() != "default":
+            return root_seg
+    return fallback
+
+
 def export_workspace_from_package(
     pkg: dict[str, Any],
     *,
@@ -123,10 +138,7 @@ def export_workspace_from_package(
     deck_prefix: str = "",
 ) -> dict[str, Any]:
     export_dir = export_dir.resolve()
-    root_deck = deck_prefix or "Imported Deck"
-    if not deck_prefix and pkg["decks"]:
-        first_deck = sorted(pkg["decks"].values())[0]
-        root_deck = first_deck.split("::")[0]
+    root_deck = deck_prefix or infer_root_deck(pkg, fallback="Imported Deck")
 
     init_workspace(export_dir, book_name=root_deck, deck_name=root_deck, preset="interactive-v6")
     html_dir = export_dir / "pages_html"

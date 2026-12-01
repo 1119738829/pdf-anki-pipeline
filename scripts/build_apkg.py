@@ -117,6 +117,20 @@ def build_model(preset: str, source_book: str) -> genanki.Model:
             ],
             css=load_asset_text("interactive_v6.css") + "\n.cloze { font-weight: 700; color: #0070c0; }\n",
         )
+    if preset == "ref-values-v7":
+        qfmt = load_asset_text("interactive_v6_front.html").replace("{{PageNumber}}", "{{ChapterName}}").replace("Page: {{ChapterName}}", "Chapter: {{ChapterName}}")
+        afmt = load_asset_text("interactive_v6_back.html").replace("{{PageNumber}}", "{{ChapterName}}").replace("Page: {{ChapterName}}", "Chapter: {{ChapterName}}")
+        return genanki.Model(
+            model_id,
+            "PDF Custom Interactive v7 - Ref Values",
+            fields=[
+                {"name": "Content"},
+                {"name": "ChapterName"},
+                {"name": "SourceBook"},
+            ],
+            templates=[{"name": "Card 1", "qfmt": qfmt, "afmt": afmt}],
+            css=load_asset_text("interactive_v6.css"),
+        )
     raise ValueError(f"Unsupported preset: {preset}")
 
 
@@ -130,6 +144,7 @@ def build_apkg_from_pages(
     out_apkg: Path,
     preset: str = "interactive-v6",
     page_offset: int = 0,
+    strip_watermarks: bool = False,
     strict_media: bool = True,
     report_out: Path | None = None,
 ) -> dict[str, Any]:
@@ -185,6 +200,7 @@ def build_apkg_from_pages(
             cloze_mode=cloze_mode,
             wrap_card_div=(preset != "atomic-qa"),
             wrap_tables=True,
+            strip_watermarks=strip_watermarks,
         )
         total_clozes += int(norm["cloze_count"])
 
@@ -209,6 +225,8 @@ def build_apkg_from_pages(
             fields = [norm["html"], page_label, chapter_path or deck_name, source_book]
         elif preset == "interactive-v5":
             fields = [norm["html"], page_label]
+        elif preset == "ref-values-v7":
+            fields = [norm["html"], chapter_path or deck_name, source_book]
         elif preset == "native-cloze":
             fields = [norm["html"], "", chapter_path or deck_name, page_label, source_book]
         else:
@@ -255,6 +273,7 @@ def build_apkg_from_cards_json(
     source_book: str,
     out_apkg: Path,
     preset: str = "atomic-qa",
+    strip_watermarks: bool = False,
     strict_media: bool = True,
     report_out: Path | None = None,
 ) -> dict[str, Any]:
@@ -279,8 +298,8 @@ def build_apkg_from_cards_json(
         q_raw = str(card.get("question_html") or card.get("QuestionHTML") or card.get("content_html") or "")
         a_raw = str(card.get("answer_html") or card.get("AnswerHTML") or "")
 
-        q_norm = normalize_page_html(q_raw, cloze_mode=cloze_mode, wrap_card_div=(preset != "atomic-qa"), wrap_tables=True)
-        a_norm = normalize_page_html(a_raw, cloze_mode=cloze_mode, wrap_card_div=False, wrap_tables=True)
+        q_norm = normalize_page_html(q_raw, cloze_mode=cloze_mode, wrap_card_div=(preset != "atomic-qa"), wrap_tables=True, strip_watermarks=strip_watermarks)
+        a_norm = normalize_page_html(a_raw, cloze_mode=cloze_mode, wrap_card_div=False, wrap_tables=True, strip_watermarks=strip_watermarks)
         total_clozes += int(q_norm["cloze_count"]) + int(a_norm["cloze_count"])
 
         for media_name in [*q_norm["media_refs"], *a_norm["media_refs"]]:
@@ -299,6 +318,9 @@ def build_apkg_from_cards_json(
         elif preset == "interactive-v6":
             combined = f"<h2>{topic_title}</h2>\n{q_norm['html']}" + (f"\n<hr>\n{a_norm['html']}" if a_norm["html"] else "")
             fields = [combined, page_label, chapter_path, source_book]
+        elif preset == "ref-values-v7":
+            combined = f"<h2>{topic_title}</h2>\n{q_norm['html']}" + (f"\n<hr>\n{a_norm['html']}" if a_norm["html"] else "")
+            fields = [combined, chapter_path or topic_title, source_book]
         elif preset == "interactive-v5":
             combined = f"<h2>{topic_title}</h2>\n{q_norm['html']}" + (f"\n<hr>\n{a_norm['html']}" if a_norm["html"] else "")
             fields = [combined, page_label]
@@ -346,8 +368,9 @@ def main() -> int:
     parser.add_argument("--root-deck", required=True, help="Root Anki deck name")
     parser.add_argument("--source-book", default="", help="Display book title (defaults to --root-deck)")
     parser.add_argument("--out", type=Path, required=True, help="Output .apkg path")
-    parser.add_argument("--preset", default="interactive-v6", choices=["interactive-v6", "interactive-v5", "atomic-qa", "native-cloze"])
+    parser.add_argument("--preset", default="interactive-v6", choices=["interactive-v6", "interactive-v5", "atomic-qa", "native-cloze", "ref-values-v7"])
     parser.add_argument("--page-offset", type=int, default=0)
+    parser.add_argument("--strip-watermarks", action="store_true")
     parser.add_argument("--allow-missing-media", action="store_true")
     parser.add_argument("--report-out", type=Path, default=None)
     args = parser.parse_args()
@@ -361,6 +384,7 @@ def main() -> int:
             source_book=source_book,
             out_apkg=args.out,
             preset=args.preset,
+            strip_watermarks=args.strip_watermarks,
             strict_media=not args.allow_missing_media,
             report_out=args.report_out,
         )
@@ -374,6 +398,7 @@ def main() -> int:
             out_apkg=args.out,
             preset=args.preset,
             page_offset=args.page_offset,
+            strip_watermarks=args.strip_watermarks,
             strict_media=not args.allow_missing_media,
             report_out=args.report_out,
         )

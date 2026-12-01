@@ -23,6 +23,8 @@ from normalize_chapters import mapping_from_toc, normalize_chapter_mapping
 from normalize_html import normalize_directory
 from preview_cards import preview_apkg
 from render_pages import render_pdf_pages
+from slice_pages import slice_pages
+from upgrade_deck import upgrade_legacy_deck
 
 
 def make_synthetic_pdf(pdf_path: Path) -> None:
@@ -203,7 +205,7 @@ class PipelineEndToEndTests(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            for preset_name in ("atomic-qa", "native-cloze", "interactive-v5"):
+            for preset_name in ("atomic-qa", "native-cloze", "interactive-v5", "ref-values-v7"):
                 apkg_file = tmp_root / f"{preset_name}.apkg"
                 build_apkg_from_cards_json(
                     cards_json=cards_path,
@@ -240,6 +242,60 @@ class PipelineEndToEndTests(unittest.TestCase):
             self.assertIn("uncompiled_cloze_syntax", error_codes)
             self.assertIn("unescaped_angle_bracket", error_codes)
             self.assertIn("unpadded_subdeck_names", warning_codes)
+
+    def test_slice_pages_and_one_command_legacy_upgrade(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_root = Path(tmpdir)
+            pdf_path = tmp_root / "dense.pdf"
+            make_synthetic_pdf(pdf_path)
+            slice_res = slice_pages(
+                pdf_path=pdf_path,
+                page_numbers=[1],
+                dpi=220,
+                bands=3,
+                overlap_px=60,
+                out_dir=tmp_root / "slices",
+            )
+            self.assertEqual(slice_res["total_slices"], 3)
+            for item in slice_res["pages"][0]["slices"]:
+                self.assertTrue(Path(item["path"]).exists())
+
+            fig_path = tmp_root / "page_182.png"
+            fig_path.write_bytes((tmp_root / "slices" / "page_0001_slice_01.png").read_bytes())
+            legacy_apkg = tmp_root / "legacy.apkg"
+            legacy_model = genanki.Model(
+                1900008888,
+                "PDF Custom Interactive v5",
+                fields=[{"name": "Content"}, {"name": "PageNumber"}],
+                templates=[{"name": "Card 1", "qfmt": "<div id='anki-page'>{{Content}}</div>", "afmt": "<div id='anki-page-back'>{{Content}}</div>"}],
+            )
+            legacy_deck = genanki.Deck(1900009999, "临床测试::第一章 血常规")
+            legacy_html = (
+                "<!DOCTYPE html><html><head><style>body{margin:0;}</style></head><body>"
+                "<p>www.lab.ac.cn</p>"
+                "<p>贫血阈值 {{c1::Hb<110 g/L\n分度}}，并见 {{c2::MCV<80 fl}}。</p>"
+                '<img src="production_batch/page_182.png">'
+                "</body></html>"
+            )
+            legacy_deck.add_note(genanki.Note(model=legacy_model, fields=[legacy_html, "185"]))
+            pkg = genanki.Package(legacy_deck)
+            pkg.media_files = [str(fig_path)]
+            pkg.write_to_file(str(legacy_apkg))
+
+            upgraded_apkg = tmp_root / "upgraded_v6.apkg"
+            upgrade_res = upgrade_legacy_deck(
+                apkg_path=legacy_apkg,
+                out_apkg=upgraded_apkg,
+                work_dir=tmp_root / "upgrade_work",
+                strip_watermarks=True,
+                run_preview=True,
+            )
+            self.assertGreater(upgrade_res["before_audit"]["error_count"], 0)
+            self.assertEqual(upgrade_res["after_audit"]["error_count"], 0)
+            self.assertTrue(upgrade_res["after_audit"]["passed"])
+            self.assertTrue(upgrade_res["preview"]["passed"])
+            self.assertEqual(upgrade_res["html_normalization"]["stripped_watermarks"], 1)
+            self.assertEqual(upgrade_res["build"]["root_deck"], "临床测试")
 
 
 if __name__ == "__main__":

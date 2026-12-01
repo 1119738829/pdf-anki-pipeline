@@ -117,7 +117,7 @@ def audit_apkg(apkg_path: Path, *, deck_prefix: str = "") -> dict[str, Any]:
             zero_cloze_notes.append({"nid": nid, "page": page_num, "deck": note_deck_map.get(nid, "")})
 
         for field_name, field_val in fields.items():
-            if field_name in ("PageNumber", "ChapterPath", "SourceBook", "TopicTitle"):
+            if field_name in ("PageNumber", "ChapterPath", "ChapterName", "SourceBook", "TopicTitle"):
                 continue
             bad_angles = find_unescaped_angle_brackets(field_val)
             if bad_angles:

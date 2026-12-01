@@ -5,6 +5,8 @@ This pipeline requires direct visual reading of `pages_png/page_XXXX.png` via `v
 ## Batching & Page Offset
 
 - Inspect 3 to 5 consecutive page PNGs per batch so headings, continuing tables, and chapter transitions stay coherent.
+- For multi-hundred-page PDFs, split pages into non-overlapping `5-10` page chunks across batch workers and update `manifests/progress.json` (`completed_pages`, `failed_pages`) after every chunk so long runs stay resumable.
+- When small fonts or dense clinical tables cannot be read reliably at default DPI, re-render and slice into overlapping horizontal bands via `scripts/slice_pages.py --dpi 260 --bands 3 --overlap-px 90`.
 - Compute `page_offset = printed_book_page - pdf_page_number` when front matter shifts page numbering (for example, PDF page 1 shows textbook page 4 -> `--page-offset 3`).
 - Skip blank/copyright pages deliberately in `page_chapter_mapping.json` or mark them with zero clozes only if intentionally preserved as section dividers.
 
@@ -13,8 +15,11 @@ This pipeline requires direct visual reading of `pages_png/page_XXXX.png` via `v
 - Emit clean HTML fragments only (`h1`–`h4`, `p`, `ul`/`ol`/`li`, `table`/`thead`/`tbody`/`tr`/`th`/`td`, `figure`/`img`, `mark`, `strong`, `sub`/`sup`).
 - Never emit `<!DOCTYPE>`, `<html>`, `<head>`, `<body>`, `<style>`, or inline `<script>` inside card HTML.
 - Preserve original wording, numbers, units, and superscripts/subscripts (`Ca<sup>2+</sup>`, `HCO<sub>3</sub><sup>-</sup>`, `PaCO<sub>2</sub>`).
+- Preserve highlight semantics cleanly using `.highlight-red` (red emphasis), `.hl-yellow` (yellow marker), and `.hl-green` (green section headings).
+- Omit scanning watermarks (site URLs, QR captions) and running page headers/footers before joining cross-paragraph lines; enable `--strip-watermarks` in `normalize_html.py` / `upgrade_deck.py` for automated cleanup.
 - Keep comparison operators safe: write `pH&lt;7.35` (or let `normalize_html.py` escape bare `<` / `>` automatically).
 - Preserve complex tables as true HTML `<table>` structures with `<thead>` and `colspan`/`rowspan` when needed. Never replace dense tables with plain paragraphs.
+- **Dual Text + 1:1 Table Figure Presentation**: For ultra-dense clinical tables, keep both the searchable HTML `<table>` and a cropped 1:1 HD original table image right below it (`<figure class="figure"><img src="fig_p0012_table1.png">...</figure>`). Compute dynamic full-height bounding boxes down to the next section heading rather than fixed height offsets so zero rows are clipped.
 
 ## Cloze Marking Strategy
 

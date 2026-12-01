@@ -113,6 +113,7 @@ def preview_apkg(
     limit: int = 3,
     pages_filter: list[str] | None = None,
     include_night: bool = True,
+    report_out: Path | None = None,
 ) -> dict[str, Any]:
     apkg_path = apkg_path.resolve()
     out_dir = out_dir.resolve()
@@ -274,7 +275,7 @@ def preview_apkg(
         and total_broken_images == 0
         and len(interactive_failures) == 0
     )
-    return {
+    report = {
         "apkg": str(apkg_path),
         "out_dir": str(out_dir),
         "sampled_count": len(rendered_cards),
@@ -285,6 +286,10 @@ def preview_apkg(
         "passed": passed,
         "cards": rendered_cards,
     }
+    if report_out is not None:
+        report_out.parent.mkdir(parents=True, exist_ok=True)
+        report_out.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return report
 
 
 def main() -> int:

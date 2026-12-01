@@ -207,3 +207,20 @@ body.night_mode h1, body.night_mode h2, body.night_mode h3, body.night_mode h4 {
     background-color: #0f172a;
     color: #cbd5e1;
 }
+.nightMode .hl-yellow, body.nightMode .hl-yellow, body.night_mode .hl-yellow {
+    color: #fde68a;
+    background-color: rgba(245, 158, 11, 0.22);
+}
+.nightMode .hl-green, body.nightMode .hl-green, body.night_mode .hl-green {
+    color: #6ee7b7;
+}
+.nightMode .highlight-red, .nightMode .red,
+body.nightMode .highlight-red, body.nightMode .red,
+body.night_mode .highlight-red, body.night_mode .red {
+    color: #fca5a5;
+}
+.nightMode .figure-title, .nightMode .image-caption,
+body.nightMode .figure-title, body.nightMode .image-caption,
+body.night_mode .figure-title, body.night_mode .image-caption {
+    color: #cbd5e1;
+}

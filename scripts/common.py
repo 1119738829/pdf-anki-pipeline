@@ -27,6 +27,10 @@ HTML_TAG_PATTERN = re.compile(
 
 CLOZE_PATTERN = re.compile(r"\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}", re.DOTALL)
 IMG_SRC_PATTERN = re.compile(r'(<img\b[^>]*?\bsrc\s*=\s*)(["\'])([^"\']+)\2', re.IGNORECASE)
+DEFAULT_WATERMARK_PATTERNS = [
+    r"^\s*(?:https?://)?www\.[a-z0-9.-]+\.(?:cn|com|net|org)(?:/\S*)?\s*$",
+    r"^\s*扫码关注.*$",
+]
 
 
 def configure_utf8_stdio() -> None:
@@ -168,6 +172,28 @@ def wrap_tables_responsive(html_text: str) -> str:
     return str(soup)
 
 
+def strip_watermark_noise(
+    html_text: str,
+    *,
+    extra_patterns: list[str] | None = None,
+) -> tuple[str, int]:
+    patterns = [re.compile(pat, re.IGNORECASE) for pat in [*DEFAULT_WATERMARK_PATTERNS, *(extra_patterns or [])]]
+    soup = BeautifulSoup(html_text, "html.parser")
+    removed = 0
+    for elem in list(soup.find_all(["p", "div", "span", "header", "footer"])):
+        if elem.find(["img", "table", "ul", "ol", "h1", "h2", "h3", "h4"]):
+            continue
+        text = " ".join(elem.get_text(" ", strip=True).split())
+        if not text:
+            continue
+        if any(pat.match(text) for pat in patterns):
+            elem.decompose()
+            removed += 1
+    if removed == 0:
+        return html_text, 0
+    return str(soup), removed
+
+
 def normalize_page_html(
     raw_html: str,
     *,
@@ -176,8 +202,13 @@ def normalize_page_html(
     cloze_mode: str = "interactive",
     wrap_card_div: bool = True,
     wrap_tables: bool = True,
+    strip_watermarks: bool = False,
+    watermark_patterns: list[str] | None = None,
 ) -> dict[str, Any]:
     fragment = extract_html_fragment(raw_html)
+    stripped_watermarks = 0
+    if strip_watermarks:
+        fragment, stripped_watermarks = strip_watermark_noise(fragment, extra_patterns=watermark_patterns)
     fragment = escape_stray_angle_brackets(fragment)
     fragment, cloze_count = compile_cloze_spans(fragment, mode=cloze_mode)
     fragment, media_refs = normalize_media_refs(fragment)
@@ -207,6 +238,7 @@ def normalize_page_html(
         "html": fragment.strip(),
         "cloze_count": cloze_count,
         "media_refs": media_refs,
+        "stripped_watermarks": stripped_watermarks,
     }
 
 

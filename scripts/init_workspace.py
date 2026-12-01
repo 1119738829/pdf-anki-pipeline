@@ -82,7 +82,7 @@ def main() -> int:
     parser.add_argument("--deck-name", default="", help="Root Anki deck name (defaults to --book-name)")
     parser.add_argument("--pdf", default="", help="Optional source PDF path")
     parser.add_argument("--page-offset", type=int, default=0, help="book_page = pdf_page_num + page_offset")
-    parser.add_argument("--preset", default="interactive-v6", choices=["interactive-v6", "interactive-v5", "atomic-qa", "native-cloze"])
+    parser.add_argument("--preset", default="interactive-v6", choices=["interactive-v6", "interactive-v5", "atomic-qa", "native-cloze", "ref-values-v7"])
     args = parser.parse_args()
     result = init_workspace(
         args.root,
