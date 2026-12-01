@@ -34,6 +34,16 @@ Run commands relative to this skill directory (the folder containing this `SKILL
 - **Mode B — Dense / Small-Font Page High-DPI Slicing**: When tables or small fonts are hard to read on full-page PNGs, run `scripts/slice_pages.py` at `240-300` DPI to split target pages into overlapping horizontal bands along whitespace gaps before `view_image` inspection.
 - **Mode C — One-Command Legacy Deck Upgrade & Auto-Repair**: Run `scripts/upgrade_deck.py` on any legacy `.apkg` or Anki `collection.anki2` to strip `<!DOCTYPE>` wrappers, recompile multiline `{{cN::...}}` (`re.DOTALL`), escape `<` / `>`, flatten `production_batch/` or `media/` paths, recover orphan media, zero-pad subdecks, upgrade to `interactive-v6`, and run strict QA gates.
 
+## Default Page-Fidelity Contract
+
+The default contract for a textbook conversion is **one HTML card per printed PDF page** and one deterministic Anki note per page. Preserve the original reading order, page boundaries, section breaks, highlighted phrases, tables, and figures. Use `atomic-qa` only when the user explicitly asks to split pages into smaller cards. Record and verify the `--page-offset` so `PageNumber` shows the printed book page, not the PDF page.
+
+Every delivered page must satisfy these minimum checks:
+
+1. The user's cloze policy is applied exactly: key terms, red/highlighted phrases, boxed facts, and critical table cells become atomic `{{cN::...}}` fields; ordinary narrative remains visible.
+2. The rendered page reads like the electronic textbook, with stable typography, table scrolling, chapter navigation, and the printed page number.
+3. Figures are cropped at their actual content boundary and embedded adjacent to their original location, with captions intact and no surrounding body text, page header, or neighboring illustration bleeding into the crop.
+
 ## 6-Stage Industrial Workflow
 
 All scripts reside under `scripts/`. Keep workspace artifacts organized inside the project directory created by `init_workspace.py` (`pages_png/`, `pages_html/`, `media/`, `manifests/`, `dist/`, `_qa_renders/`).
@@ -78,6 +88,8 @@ python scripts/normalize_chapters.py --mapping "<workspace>/manifests/page_chapt
 ```
 
 For `atomic-qa` mode, normalize structured JSON with `--cards-json` and `--out-json`. Inspect `manifests/chapter_report.json` and `manifests/html_manifest.json` for missing media or chapter-order anomalies before packaging.
+
+After cropping, visually inspect representative `media/fig_*.png` files with `view_image`, especially multi-row figures, captions, small color legends, and diagrams near page edges. Adjust the vision bbox and rerun `crop_figures.py` when a caption, axis, label, or neighboring paragraph is clipped.
 
 ### Stage 4: Build Deterministic `.apkg`
 

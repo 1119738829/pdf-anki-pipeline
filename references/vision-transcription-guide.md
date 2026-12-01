@@ -10,6 +10,12 @@ This pipeline requires direct visual reading of `pages_png/page_XXXX.png` via `v
 - Compute `page_offset = printed_book_page - pdf_page_number` when front matter shifts page numbering (for example, PDF page 1 shows textbook page 4 -> `--page-offset 3`).
 - Skip blank/copyright pages deliberately in `page_chapter_mapping.json` or mark them with zero clozes only if intentionally preserved as section dividers.
 
+## Page-Fidelity & Cloze Policy
+
+- Default to one HTML fragment and one Anki note per PDF page. Preserve the page's original paragraph sequence, section boundary, table layout, and figure placement. Do not merge, split, reorder, or summarize pages unless the user explicitly requests a different card model.
+- Establish `page_offset` from the first content page and verify it again at chapter boundaries. The final `PageNumber` must equal the printed textbook page so the deck can be studied alongside the electronic book.
+- Treat the user's cloze instructions as binding. Convert red/highlighted phrases, defined terms, diagnostic cutoffs, drug/pathogen associations, and critical comparison cells into atomic clozes while leaving supporting context visible. If a policy is ambiguous, prefer precise phrases over whole sentences and record the choice in the workspace notes.
+
 ## Semantic HTML Rules (`pages_html/page_XXXX.html`)
 
 - Emit clean HTML fragments only (`h1`–`h4`, `p`, `ul`/`ol`/`li`, `table`/`thead`/`tbody`/`tr`/`th`/`td`, `figure`/`img`, `mark`, `strong`, `sub`/`sup`).
@@ -51,6 +57,8 @@ When a page contains illustrations, flowcharts, microscopy photos, or ECG/wavefo
 ```
 
 - Use `[y1, x1, y2, x2]` normalized `0..1000` (`coord_mode: "norm1000"`, `order: "yx"`).
+- Include the figure plus its caption in the initial bbox. `crop_figures.py` then trims surrounding whitespace and detects colored content to tighten the crop; set `trim_white: false` or raise `saturation_threshold` only when a pale illustration requires the original boundary.
+- Visually inspect the crop with `view_image` before packaging. Confirm that axis labels, legends, captions, and all rows/columns remain intact and that no surrounding body text or adjacent figure is included.
 - Embed the cropped image cleanly inside the page HTML using only its basename:
 
 ```html

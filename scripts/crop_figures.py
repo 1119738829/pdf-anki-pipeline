@@ -66,10 +66,19 @@ def resolve_pixel_box(
     return left, top, right, bottom
 
 
-def trim_white_margins(image: Image.Image, *, white_threshold: int = 246, pad: int = 8) -> Image.Image:
+def trim_white_margins(
+    image: Image.Image,
+    *,
+    white_threshold: int = 246,
+    saturation_threshold: int = 28,
+    pad: int = 8,
+) -> Image.Image:
     rgb = image.convert("RGB")
     arr = np.asarray(rgb)
     mask = np.any(arr < white_threshold, axis=2)
+    if saturation_threshold > 0:
+        chroma = arr.max(axis=2).astype(np.int16) - arr.min(axis=2).astype(np.int16)
+        mask |= chroma > saturation_threshold
     ys, xs = np.where(mask)
     if ys.size == 0 or xs.size == 0:
         return image
@@ -89,6 +98,7 @@ def crop_single_figure(
     order: str = "yx",
     pad: int = 6,
     trim_white: bool = True,
+    saturation_threshold: int = 28,
 ) -> dict[str, Any]:
     if not page_img.exists():
         raise FileNotFoundError(f"Page image not found: {page_img}")
@@ -101,7 +111,11 @@ def crop_single_figure(
         bottom = min(img.height, bottom + pad)
         cropped = img.crop((left, top, right, bottom))
         if trim_white:
-            cropped = trim_white_margins(cropped, pad=max(4, pad))
+            cropped = trim_white_margins(
+                cropped,
+                pad=max(4, pad),
+                saturation_threshold=saturation_threshold,
+            )
         cropped.save(out_path, format="PNG")
         return {
             "source_image": str(page_img),
@@ -109,6 +123,7 @@ def crop_single_figure(
             "filename": out_path.name,
             "crop_box_px": [left, top, right, bottom],
             "output_size": [cropped.width, cropped.height],
+            "saturation_threshold": saturation_threshold,
         }
 
 
@@ -138,6 +153,7 @@ def crop_from_spec(
         order = item.get("order", "yx")
         pad = int(item.get("pad", 6))
         trim_white = bool(item.get("trim_white", True))
+        saturation_threshold = int(item.get("saturation_threshold", 28))
         rec = crop_single_figure(
             page_img,
             bbox,
@@ -146,6 +162,7 @@ def crop_from_spec(
             order=order,
             pad=pad,
             trim_white=trim_white,
+            saturation_threshold=saturation_threshold,
         )
         if "caption" in item:
             rec["caption"] = item["caption"]
@@ -167,6 +184,7 @@ def main() -> int:
     parser.add_argument("--order", default="yx", choices=["yx", "xy"])
     parser.add_argument("--pad", type=int, default=6)
     parser.add_argument("--no-trim", action="store_true")
+    parser.add_argument("--saturation-threshold", type=int, default=28)
     parser.add_argument("--spec", type=Path, default=None, help="Batch figures_spec.json path")
     parser.add_argument("--pages-dir", type=Path, default=Path("pages_png"))
     parser.add_argument("--media-dir", type=Path, default=Path("media"))
@@ -189,6 +207,7 @@ def main() -> int:
         order=args.order,
         pad=args.pad,
         trim_white=not args.no_trim,
+        saturation_threshold=args.saturation_threshold,
     )
     print(json.dumps(res, ensure_ascii=False, indent=2))
     return 0
