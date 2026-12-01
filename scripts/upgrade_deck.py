@@ -42,6 +42,16 @@ def apply_chapter_fixes(mapping: dict[str, Any], fixes_path: Path) -> dict[str, 
     return updated
 
 
+def _summarize_audit_entries(entries: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    summarized: list[dict[str, Any]] = []
+    for entry in entries:
+        item = {key: entry[key] for key in ("code", "count") if key in entry}
+        if "samples" in entry:
+            item["samples"] = entry["samples"]
+        summarized.append(item)
+    return summarized
+
+
 def upgrade_legacy_deck(
     *,
     apkg_path: Path | None = None,
@@ -152,7 +162,7 @@ def upgrade_legacy_deck(
                 {
                     "error_count": before_audit["error_count"],
                     "warning_count": before_audit["warning_count"],
-                    "errors": [{key: err[key] for key in ("code", "count") if key in err} for err in before_audit["errors"]],
+                    "errors": _summarize_audit_entries(before_audit["errors"]),
                 }
                 if before_audit is not None
                 else None
@@ -162,7 +172,7 @@ def upgrade_legacy_deck(
                 "error_count": after_audit["error_count"],
                 "warning_count": after_audit["warning_count"],
                 "errors": after_audit["errors"],
-                "warnings": [{key: warn[key] for key in ("code", "count") if key in warn} for warn in after_audit["warnings"]],
+                "warnings": _summarize_audit_entries(after_audit["warnings"]),
             },
             "preview": (
                 {

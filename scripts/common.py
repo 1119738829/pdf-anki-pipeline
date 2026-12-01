@@ -21,8 +21,13 @@ ALLOWED_HTML_TAGS = {
     "table", "tbody", "td", "tfoot", "th", "thead", "tr", "u", "ul",
 }
 
+BARE_ONLY_TAGS = {
+    "b", "i", "u", "s", "em", "strong", "mark", "small",
+    "sub", "sup", "q", "ins", "del", "abbr", "br", "hr",
+}
+
 HTML_TAG_PATTERN = re.compile(
-    r"<(/?)([a-zA-Z][a-zA-Z0-9:-]*)(?:\s+(?:[^<>\"']*?|(?:[^<>\"']*(?:\"[^\"]*\"|'[^']*'))+[^<>\"']*?))?\s*/?>"
+    r"<(/?)([a-zA-Z][a-zA-Z0-9:-]*)(\s+(?:[^<>\"']*?|(?:[^<>\"']*(?:\"[^\"]*\"|'[^']*'))+[^<>\"']*?))?\s*/?>"
 )
 
 CLOZE_PATTERN = re.compile(r"\{\{c(\d+)::(.*?)(?:::(.*?))?\}\}", re.DOTALL)
@@ -96,7 +101,9 @@ def escape_stray_angle_brackets(html_text: str) -> str:
             tag_match = HTML_TAG_PATTERN.match(html_text, cursor)
             if tag_match:
                 tag_name = tag_match.group(2).lower()
-                if tag_name in ALLOWED_HTML_TAGS:
+                attrs_text = tag_match.group(3) or ""
+                is_fake_bare_tag = tag_name in BARE_ONLY_TAGS and bool(attrs_text) and not tag_match.group(1)
+                if tag_name in ALLOWED_HTML_TAGS and not is_fake_bare_tag:
                     out.append(tag_match.group(0))
                     cursor = tag_match.end()
                     continue
@@ -129,6 +136,17 @@ def compile_cloze_spans(html_text: str, mode: str = "interactive") -> tuple[str,
 
     compiled = CLOZE_PATTERN.sub(_replace, html_text)
     soup = BeautifulSoup(compiled, "html.parser")
+    unwrapped = False
+    if mode == "interactive":
+        for outer in soup.select("span.interactive-cloze"):
+            if outer.get("data-cloze-id") is not None:
+                continue
+            inner = outer.find("span", class_="interactive-cloze", attrs={"data-cloze-id": True})
+            if inner is not None and len(outer.find_all("span", recursive=False)) == 1:
+                outer.unwrap()
+                unwrapped = True
+    if unwrapped:
+        compiled = str(soup)
     cloze_count = len(soup.select(".interactive-cloze")) if mode == "interactive" else 0
     return compiled, cloze_count
 

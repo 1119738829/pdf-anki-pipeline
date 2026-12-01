@@ -16,6 +16,7 @@ if str(SCRIPTS_DIR) not in sys.path:
 from audit_apkg import audit_apkg
 from build_apkg import build_apkg_from_cards_json, build_apkg_from_pages
 from common import normalize_page_html
+from common import compile_cloze_spans, escape_stray_angle_brackets
 from crop_figures import crop_from_spec
 from init_workspace import init_workspace
 from inspect_deck import export_workspace_from_package, inspect_source
@@ -183,6 +184,19 @@ class PipelineEndToEndTests(unittest.TestCase):
         self.assertIn("K+&gt;5.5", norm["html"])
         self.assertIn("<b>关键值</b>", norm["html"])
         self.assertEqual(norm["cloze_count"], 1)
+
+    def test_nested_cloze_and_fake_bare_tag_regressions(self) -> None:
+        compiled, count = compile_cloze_spans(
+            '<span class="interactive-cloze">{{c1::答案}}</span>', mode="interactive"
+        )
+        self.assertEqual(count, 1)
+        self.assertEqual(
+            compiled,
+            '<span class="interactive-cloze" data-cloze-id="1">答案</span>',
+        )
+
+        self.assertEqual(escape_stray_angle_brackets("a<b and c>d"), "a&lt;b and c&gt;d")
+        self.assertEqual(escape_stray_angle_brackets("<b>关键值</b>"), "<b>关键值</b>")
 
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_root = Path(tmpdir)
